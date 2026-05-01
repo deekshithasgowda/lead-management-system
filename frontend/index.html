@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Lead Manager</title>
+
+  <style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f5f6fa;
+    display: flex;
+    justify-content: center;
+    margin-top: 50px;
+  }
+
+  .container {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    width: 350px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+
+  h2 {
+    margin-bottom: 10px;
+  }
+
+  input {
+    width: 100%;
+    padding: 8px;
+    margin: 5px 0;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+  }
+
+  button {
+    padding: 6px 10px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    opacity: 0.8;
+  }
+
+  .add-btn {
+    background: #2ecc71;
+    color: white;
+  }
+
+  .delete-btn {
+    background: #e74c3c;
+    color: white;
+    margin-left: 10px;
+  }
+
+  li {
+    margin: 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+
+<body>
+
+<div class="container">
+
+  <h2>Add Lead</h2>
+
+  <input id="name" placeholder="Name" />
+  <input id="email" placeholder="Email" />
+  <button class="add-btn" onclick="addLead()">Add</button>
+  <p id="msg" style="color: green; font-weight: bold;"></p>
+
+  <h2>Leads</h2>
+  <ul id="list"></ul>
+
+</div>
+<script>
+const API = "http://localhost:9123/leads";
+
+// ✅ GET leads
+async function getLeads() {
+  try {
+    const res = await fetch(API);
+    const data = await res.json();
+
+    const list = document.getElementById("list");
+    list.innerHTML = ""; // clear old list
+
+    data.forEach(lead => {
+      const li = document.createElement("li");
+
+      li.innerHTML = `
+  ${lead.name} - ${lead.email}
+
+  <select onchange="updateStatus(${lead.id}, this.value)">
+    <option value="Interested" ${lead.status === 'Interested' ? 'selected' : ''}>Interested</option>
+    <option value="Contacted" ${lead.status === 'Contacted' ? 'selected' : ''}>Contacted</option>
+    <option value="Closed" ${lead.status === 'Closed' ? 'selected' : ''}>Closed</option>
+  </select>
+
+  <button onclick="deleteLead(${lead.id})">❌</button>
+`;
+
+      list.appendChild(li);
+    });
+
+  } catch (err) {
+    console.error("GET error:", err);
+  }
+}
+
+// ✅ ADD lead
+async function addLead() {
+  const name = document.getElementById("name").value;
+  const email = document.getElementById("email").value;
+
+  try {
+    const res = await fetch(API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name, email })
+    });
+
+    const data = await res.json();
+    console.log("Added:", data);
+
+    getLeads();
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("msg").innerText = "Lead added successfully!";
+    
+    setTimeout(() => {
+    document.getElementById("msg").innerText = "";
+},  2000);// refresh list
+  } catch (err) {
+    console.error("POST error:", err);
+  }
+}
+async function deleteLead(id) {
+  try {
+    await fetch(`${API}/${id}`, {
+      method: "DELETE"
+    });
+
+    getLeads(); // refresh list after delete
+  } catch (err) {
+    console.error("Delete error:", err);
+  }
+}
+function confirmDelete(id) {
+  if (confirm("Are you sure you want to delete?")) {
+    deleteLead(id);
+  }
+}
+async function updateStatus(id, status) {
+  try {
+    await fetch(`${API}/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ status })
+    });
+
+    getLeads(); // refresh UI
+  } catch (err) {
+    console.error("Update error:", err);
+  }
+}
+
+// load data on page open
+getLeads();
+</script>
+
+</body>
+</html>
